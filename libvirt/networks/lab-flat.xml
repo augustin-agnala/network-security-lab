@@ -1,0 +1,12 @@
+<!-- Variante simple (première version du lab) : un seul segment NAT avec DHCP, sans pare-feu
+     entre les machines. Utile pour un exercice rapide ; aucune segmentation. -->
+<network>
+  <name>lab-flat</name>
+  <forward mode='nat'/>
+  <bridge name='virbr-labflat' stp='on' delay='0'/>
+  <ip address='10.90.100.254' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='10.90.100.100' end='10.90.100.200'/>
+    </dhcp>
+  </ip>
+</network>

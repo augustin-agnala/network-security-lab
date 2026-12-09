@@ -1,0 +1,38 @@
+<!-- Réseau interne du lab : pont Open vSwitch br-lab, isolé de l'hôte (pas d'IP côté hôte).
+     Chaque VM se branche sur le portgroup de son VLAN (port d'accès) ; le pare-feu reçoit
+     le portgroup "trunk" qui transporte les quatre VLAN étiquetés et route entre eux. -->
+<network>
+  <name>lab-trunk</name>
+  <forward mode='bridge'/>
+  <bridge name='br-lab'/>
+  <virtualport type='openvswitch'/>
+  <portgroup name='trunk'>
+    <vlan trunk='yes'>
+      <tag id='10'/>
+      <tag id='20'/>
+      <tag id='30'/>
+      <tag id='40'/>
+    </vlan>
+  </portgroup>
+  <portgroup name='vlan10'>
+    <vlan>
+      <tag id='10'/>
+    </vlan>
+  </portgroup>
+  <portgroup name='vlan20'>
+    <vlan>
+      <tag id='20'/>
+    </vlan>
+  </portgroup>
+  <portgroup name='vlan30'>
+    <vlan>
+      <tag id='30'/>
+    </vlan>
+  </portgroup>
+  <!-- Portgroup par défaut : le segment le plus isolé (une VM mal déclarée n'atterrit pas en ADMIN). -->
+  <portgroup name='vlan40' default='yes'>
+    <vlan>
+      <tag id='40'/>
+    </vlan>
+  </portgroup>
+</network>

@@ -1,0 +1,61 @@
+# Politique de filtrage du lab : source unique de vérité.
+# Lue par apply-rules.py (API OPNsense) et reprise telle quelle dans docs/regles-pare-feu.md.
+# Règles évaluées en entrée de chaque interface, première correspondance gagnante ;
+# tout ce qui n'est pas explicitement autorisé est bloqué (règle par défaut d'OPNsense).
+
+# Correspondance nom lisible -> clé d'interface OPNsense (après assignation, voir README).
+interfaces:
+  ADMIN: lan      # VLAN 10
+  LAN: opt1       # VLAN 20
+  DMZ: opt2       # VLAN 30
+  ATTAQUE: opt3   # VLAN 40
+
+vlans:
+  - {parent: vtnet1, tag: 10, descr: ADMIN}
+  - {parent: vtnet1, tag: 20, descr: LAN}
+  - {parent: vtnet1, tag: 30, descr: DMZ}
+  - {parent: vtnet1, tag: 40, descr: ATTAQUE}
+
+aliases:
+  - {name: NET_ADMIN, type: network, content: [10.90.10.0/24]}
+  - {name: NET_LAN, type: network, content: [10.90.20.0/24]}
+  - {name: NET_DMZ, type: network, content: [10.90.30.0/24]}
+  - {name: NET_ATTAQUE, type: network, content: [10.90.40.0/24]}
+  - {name: NET_INTERNES, type: network, content: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]}
+  - {name: PORTS_WEB, type: port, content: ["80", "443"]}
+  - {name: SYSLOG_COLLECTEUR, type: host, content: [10.90.10.10]}
+
+rules:
+  # --- ADMIN : poste d'administration et collecte des journaux -----------------------
+  - {id: A1, iface: ADMIN, action: pass, proto: any, src: NET_ADMIN, dst: any, log: false,
+     descr: "ADMIN vers tout (administration du lab)"}
+
+  # --- LAN : postes utilisateurs ---------------------------------------------------
+  - {id: L1, iface: LAN, action: pass, proto: TCP/UDP, src: NET_LAN, dst: "(self)", dport: "53", log: false,
+     descr: "LAN vers DNS du pare-feu"}
+  - {id: L2, iface: LAN, action: pass, proto: TCP, src: NET_LAN, dst: NET_DMZ, dport: PORTS_WEB, log: false,
+     descr: "LAN vers services web de la DMZ"}
+  - {id: L3, iface: LAN, action: block, proto: any, src: NET_LAN, dst: NET_INTERNES, log: true,
+     descr: "LAN vers autres segments internes : bloqué"}
+  - {id: L4, iface: LAN, action: pass, proto: TCP, src: NET_LAN, dst: any, dport: PORTS_WEB, log: false,
+     descr: "LAN vers Internet (web)"}
+
+  # --- DMZ : serveurs exposés, ne doivent jamais initier vers l'intérieur -------------
+  - {id: D1, iface: DMZ, action: pass, proto: TCP/UDP, src: NET_DMZ, dst: "(self)", dport: "53", log: false,
+     descr: "DMZ vers DNS du pare-feu"}
+  - {id: D2, iface: DMZ, action: pass, proto: UDP, src: NET_DMZ, dst: "(self)", dport: "123", log: false,
+     descr: "DMZ vers NTP du pare-feu"}
+  - {id: D3, iface: DMZ, action: block, proto: any, src: NET_DMZ, dst: NET_INTERNES, log: true,
+     descr: "DMZ vers segments internes : bloqué (pas de rebond)"}
+  - {id: D4, iface: DMZ, action: pass, proto: TCP, src: NET_DMZ, dst: any, dport: PORTS_WEB, log: false,
+     descr: "DMZ vers Internet (mises à jour)"}
+
+  # --- ATTAQUE : la machine d'attaque n'atteint que la DMZ ------------------------------
+  - {id: K1, iface: ATTAQUE, action: pass, proto: any, src: NET_ATTAQUE, dst: NET_DMZ, log: true,
+     descr: "ATTAQUE vers DMZ (périmètre des exercices)"}
+  - {id: K2, iface: ATTAQUE, action: pass, proto: TCP/UDP, src: NET_ATTAQUE, dst: "(self)", dport: "53", log: false,
+     descr: "ATTAQUE vers DNS du pare-feu"}
+  - {id: K3, iface: ATTAQUE, action: block, proto: any, src: NET_ATTAQUE, dst: NET_INTERNES, log: true,
+     descr: "ATTAQUE vers LAN, ADMIN, WAN et hôte : bloqué"}
+  - {id: K4, iface: ATTAQUE, action: pass, proto: TCP, src: NET_ATTAQUE, dst: any, dport: PORTS_WEB, log: false,
+     descr: "ATTAQUE vers Internet (mises à jour des outils)"}

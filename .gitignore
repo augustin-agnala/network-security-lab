@@ -1,0 +1,21 @@
+# Identifiants de l'API OPNsense et certificats exportés
+opnsense-api
+*.pem
+*.key
+.env
+
+# Images et disques de VM (jamais dans le dépôt)
+*.qcow2
+*.img
+*.img.bz2
+*.iso
+*.ova
+*.7z
+
+# Rendus cloud-init locaux
+*-seed/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

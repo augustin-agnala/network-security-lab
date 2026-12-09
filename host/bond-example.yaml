@@ -1,0 +1,23 @@
+# Exemple de configuration de l'hôte : deux cartes agrégées (bond) en LACP.
+# Interfaces et adresses fictives (plage de documentation 192.0.2.0/24).
+# À appliquer avec : sudo host/netplan-safe-apply.sh apply host/bond-example.yaml
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    eno1: {}
+    enp3s0: {}
+  bonds:
+    bond0:
+      interfaces: [eno1, enp3s0]
+      parameters:
+        mode: 802.3ad
+        lacp-rate: fast
+        mii-monitor-interval: 100
+        transmit-hash-policy: layer3+4
+      addresses: [192.0.2.10/24]
+      routes:
+        - to: default
+          via: 192.0.2.1
+      nameservers:
+        addresses: [192.0.2.1]

@@ -1,0 +1,48 @@
+digraph topologie {
+  graph [rankdir=TB, bgcolor="white", fontname="Inter", fontsize=13, nodesep=0.35, ranksep=0.6,
+         splines=spline, compound=true, pad=0.3,
+         label="Topologie du lab : quatre VLAN routés et filtrés par OPNsense", labelloc=t, fontcolor="#334155"];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=12, color="#334155",
+         fillcolor="#F1F5F9", penwidth=1.1, margin="0.14,0.07"];
+  edge  [color="#475569", penwidth=1.2, arrowsize=0.7, arrowhead=none, fontname="Inter", fontsize=10, fontcolor="#475569"];
+
+  inet [label="Internet"];
+
+  subgraph cluster_host {
+    label="Hôte KVM/libvirt"; labelloc=b; color="#94A3B8"; style="rounded"; fontsize=12; fontcolor="#334155";
+
+    subgraph cluster_wan {
+      label="lab-wan : NAT libvirt, 10.90.0.0/24"; labelloc=t; color="#94A3B8"; style="rounded,dashed"; fontsize=11;
+      nat [label="NAT de l'hôte\n10.90.0.1", fillcolor="#E0F2FE"];
+    }
+
+    fw [label="OPNsense (lab-fw)\nWAN 10.90.0.2\ntrunk 802.1Q : VLAN 10, 20, 30, 40\nfiltrage, DNS, IDS Suricata", fillcolor="#E0F2FE", penwidth=1.6];
+
+    ovs [label="Pont Open vSwitch br-lab\n(portgroups lab-trunk, sans IP côté hôte)", fillcolor="#E0F2FE"];
+
+    subgraph cluster_admin {
+      label="VLAN 10 ADMIN\n10.90.10.0/24"; labelloc=b; color="#94A3B8"; style="rounded,dashed"; fontsize=11;
+      admin [label="lab-admin\nUbuntu 24.04\n.10 : collecteur syslog", fillcolor="#DCFCE7"];
+    }
+    subgraph cluster_lan {
+      label="VLAN 20 LAN\n10.90.20.0/24"; labelloc=b; color="#94A3B8"; style="rounded,dashed"; fontsize=11;
+      win [label="lab-win\nWindows 10\n.40 : poste utilisateur", fillcolor="#DCFCE7"];
+    }
+    subgraph cluster_dmz {
+      label="VLAN 30 DMZ\n10.90.30.0/24"; labelloc=b; color="#94A3B8"; style="rounded,dashed"; fontsize=11;
+      web [label="lab-web\nDebian 12\n.20 : nginx, SSH", fillcolor="#FEF3C7"];
+    }
+    subgraph cluster_atk {
+      label="VLAN 40 ATTAQUE\n10.90.40.0/24"; labelloc=b; color="#94A3B8"; style="rounded,dashed"; fontsize=11;
+      kali [label="lab-kali\nKali Linux\n.10 : outils offensifs", fillcolor="#DCFCE7"];
+    }
+  }
+
+  inet -> nat;
+  nat -> fw [label=" vtnet0"];
+  fw -> ovs [label=" vtnet1 (trunk)", penwidth=2.2];
+  ovs -> admin [label=" accès 10"];
+  ovs -> win   [label=" accès 20"];
+  ovs -> web   [label=" accès 30"];
+  ovs -> kali  [label=" accès 40"];
+}
